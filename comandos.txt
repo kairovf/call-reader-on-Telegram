@@ -1,0 +1,4 @@
+Para parar tudo: docker-compose down
+Para reiniciar após editar código: docker-compose up -d --build
+Para reiniciar só o bot (sem rebuild): docker-compose restart bot
+Para apagar tudo incluindo o banco de dados: docker-compose down -v (o -v remove os volumes, ou seja, apaga os dados do PostgreSQL)

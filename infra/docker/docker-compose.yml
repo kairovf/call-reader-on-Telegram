@@ -1,0 +1,74 @@
+version: "3.8"
+
+services:
+
+  db:
+    image: postgres:14-alpine
+    container_name: trading_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: trading
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d trading"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - trading_net
+
+  bot:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    container_name: trading_bot
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_NAME: trading
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      PYTHONUNBUFFERED: "1"
+    networks:
+      - trading_net
+
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    container_name: trading_dashboard
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_NAME: trading
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      PYTHONUNBUFFERED: "1"
+    command: ["streamlit", "run", "dashboard/dashboard.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    ports:
+      - "8501:8501"
+    networks:
+      - trading_net
+
+volumes:
+  postgres_data:
+
+networks:
+  trading_net:
+    driver: bridge
